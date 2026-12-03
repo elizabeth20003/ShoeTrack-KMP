@@ -5,19 +5,20 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -26,17 +27,16 @@ import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridScope
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExtendedFloatingActionButton
-import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -54,7 +54,12 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import com.shoetrack.domain.model.LayawayState
@@ -63,22 +68,24 @@ import com.shoetrack.domain.model.LayawayTotals
 import com.shoetrack.domain.model.Money
 import com.shoetrack.domain.model.totals
 import com.shoetrack.domain.sync.SyncStatus
+import com.shoetrack.presentation.common.label
 import com.shoetrack.presentation.components.AppIcon
 import com.shoetrack.presentation.components.IconShape
 import com.shoetrack.presentation.components.PaymentProgress
 import com.shoetrack.presentation.components.SneakerIllustration
-import com.shoetrack.presentation.components.colorwayFor
 import com.shoetrack.presentation.components.progressColorFor
 import com.shoetrack.presentation.format.format
-import com.shoetrack.presentation.format.formatAsPercent
 import com.shoetrack.presentation.format.formatAsTime
 import com.shoetrack.presentation.pairing.PairingDialog
 import com.shoetrack.presentation.photo.ShoePhoto
 import com.shoetrack.presentation.theme.ShoeTrackTheme
+import com.shoetrack.presentation.theme.StateTint
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toLocalDateTime
 import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringArrayResource
 import org.jetbrains.compose.resources.stringResource
 import shoetrack.shared.generated.resources.Res
-import shoetrack.shared.generated.resources.badge_paid
 import shoetrack.shared.generated.resources.clear
 import shoetrack.shared.generated.resources.empty_message
 import shoetrack.shared.generated.resources.empty_title
@@ -88,21 +95,27 @@ import shoetrack.shared.generated.resources.filter_all
 import shoetrack.shared.generated.resources.filter_overdue
 import shoetrack.shared.generated.resources.filter_paid
 import shoetrack.shared.generated.resources.layaways_title
+import shoetrack.shared.generated.resources.left_of
+import shoetrack.shared.generated.resources.month_names_short
 import shoetrack.shared.generated.resources.new_layaway
 import shoetrack.shared.generated.resources.no_results
-import shoetrack.shared.generated.resources.owed_summary
-import shoetrack.shared.generated.resources.scan_notebook
+import shoetrack.shared.generated.resources.owed_open_count
+import shoetrack.shared.generated.resources.owed_overdue_count
+import shoetrack.shared.generated.resources.paid_so_far
+import shoetrack.shared.generated.resources.pair_title
+import shoetrack.shared.generated.resources.photo_placeholder
+import shoetrack.shared.generated.resources.scan_short
 import shoetrack.shared.generated.resources.search_hint
-import shoetrack.shared.generated.resources.state_overdue
 import shoetrack.shared.generated.resources.sync_failed
 import shoetrack.shared.generated.resources.sync_in_progress
 import shoetrack.shared.generated.resources.sync_nearby
 import shoetrack.shared.generated.resources.sync_nearby_synced
-import shoetrack.shared.generated.resources.sync_no_devices
 import shoetrack.shared.generated.resources.total_owed
+import shoetrack.shared.generated.resources.weekday_names
+import kotlin.time.Clock
 import kotlin.time.Instant
 
-private val PhotoSize = 96.dp
+private val PhotoSize = 80.dp
 private val FullWidth = GridItemSpan(1)
 
 @Composable
@@ -212,9 +225,8 @@ private fun LayawayGrid(
             }
         } else {
             item(span = { FullWidth }) { OwedHero(state.totals) }
-            item(span = { FullWidth }) { SearchField(query, onQueryChange) }
-            item(span = { FullWidth }) { ScanNotebookButton(onScanNotebook) }
-            item(span = { FullWidth }) { FilterChips(state.filter, onFilterChange) }
+            item(span = { FullWidth }) { SearchRow(query, onQueryChange, onScanNotebook) }
+            item(span = { FullWidth }) { FilterTabs(state.filter, onFilterChange) }
             layawayCards(state.layaways, onOpenLayaway)
         }
     }
@@ -232,22 +244,38 @@ private fun LazyGridScope.layawayCards(layaways: List<LayawaySummary>, onOpen: (
 
 @Composable
 private fun Header(status: SyncStatus, onSyncClick: () -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
-        horizontalArrangement = Arrangement.SpaceBetween,
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
+    Column(modifier = Modifier.fillMaxWidth().padding(top = 8.dp)) {
         Text(
-            text = stringResource(Res.string.layaways_title),
-            style = MaterialTheme.typography.headlineLarge,
-            maxLines = 1,
-            softWrap = false,
+            text = todayLabel(),
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        // The title never wraps: the pill takes whatever width is left and shortens its text.
-        Box(Modifier.weight(1f).padding(start = 12.dp), contentAlignment = Alignment.CenterEnd) {
-            SyncPill(status, onSyncClick)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                text = stringResource(Res.string.layaways_title),
+                style = MaterialTheme.typography.headlineLarge,
+                maxLines = 1,
+                softWrap = false,
+            )
+            // The title never wraps: the pill takes whatever width is left and shortens its text.
+            Box(Modifier.weight(1f).padding(start = 12.dp), contentAlignment = Alignment.CenterEnd) {
+                SyncPill(status, onSyncClick)
+            }
         }
     }
+}
+
+/** Today as "Monday, 1 Dec" in the app's language. */
+@Composable
+private fun todayLabel(): String {
+    val weekdays = stringArrayResource(Res.array.weekday_names)
+    val months = stringArrayResource(Res.array.month_names_short)
+    val today = remember { Clock.System.now().toLocalDateTime(TimeZone.currentSystemDefault()).date }
+    return "${weekdays[today.dayOfWeek.ordinal]}, ${today.day} ${months[today.month.ordinal]}"
 }
 
 @Composable
@@ -256,7 +284,7 @@ private fun SyncPill(status: SyncStatus, onClick: () -> Unit) {
         when {
             status.hasFailed -> stringResource(Res.string.sync_failed)
             status.isSyncing -> stringResource(Res.string.sync_in_progress)
-            status.nearbyDevices == 0 -> stringResource(Res.string.sync_no_devices)
+            status.nearbyDevices == 0 -> stringResource(Res.string.pair_title)
             status.lastSyncAt == null -> stringResource(Res.string.sync_nearby, status.nearbyDevices)
             else -> stringResource(Res.string.sync_nearby_synced, status.nearbyDevices, status.lastSyncAt.formatAsTime())
         }
@@ -297,51 +325,59 @@ private fun SyncPill(status: SyncStatus, onClick: () -> Unit) {
 @Composable
 private fun OwedHero(totals: LayawayTotals) {
     val colors = ShoeTrackTheme.colors
-    Box(
+    Column(
         modifier =
         Modifier
             .fillMaxWidth()
-            .clip(MaterialTheme.shapes.extraLarge)
+            .clip(MaterialTheme.shapes.large)
             .background(colors.hero)
-            .padding(start = 20.dp, top = 18.dp, bottom = 20.dp, end = 20.dp),
+            .padding(20.dp),
     ) {
-        SneakerIllustration(
-            colorway = colors.colorways.first(),
-            modifier =
-            Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 36.dp, y = (-6).dp)
-                .width(130.dp)
-                .rotate(-9f),
+        Text(
+            text = stringResource(Res.string.total_owed),
+            style = MaterialTheme.typography.labelLarge,
+            color = colors.onHero.copy(alpha = 0.8f),
         )
-        Column {
-            Text(
-                text = stringResource(Res.string.total_owed),
-                style = MaterialTheme.typography.labelLarge,
-                color = colors.onHero.copy(alpha = 0.8f),
-            )
-            Text(
-                text = totals.owed.format(),
-                style = ShoeTrackTheme.money.large,
-                color = colors.onHero,
-                modifier = Modifier.padding(top = 4.dp),
-            )
-            Text(
-                text = stringResource(Res.string.owed_summary, totals.openCount, totals.overdueCount),
-                style = MaterialTheme.typography.bodyMedium,
-                color = colors.onHero.copy(alpha = 0.85f),
-                modifier = Modifier.padding(top = 4.dp),
-            )
+        Text(
+            text = totals.owed.format(),
+            style = ShoeTrackTheme.money.large,
+            color = colors.onHero,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 14.dp)) {
+            HeroChip(stringResource(Res.string.owed_open_count, totals.openCount), colors.onHero.copy(alpha = 0.18f), colors.onHero)
+            if (totals.overdueCount > 0) {
+                HeroChip(stringResource(Res.string.owed_overdue_count, totals.overdueCount), colors.sun, colors.onSun)
+            }
         }
     }
 }
 
 @Composable
-private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
+private fun HeroChip(text: String, background: Color, content: Color) {
+    Text(
+        text = text,
+        style = MaterialTheme.typography.labelLarge,
+        color = content,
+        modifier = Modifier.clip(CircleShape).background(background).padding(horizontal = 14.dp, vertical = 7.dp),
+    )
+}
+
+@Composable
+private fun SearchRow(query: String, onQueryChange: (String) -> Unit, onScanNotebook: () -> Unit) {
+    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+        SearchField(query, onQueryChange, Modifier.weight(1f))
+        ScanButton(onScanNotebook)
+    }
+}
+
+@Composable
+private fun SearchField(query: String, onQueryChange: (String) -> Unit, modifier: Modifier = Modifier) {
+    val shape = RoundedCornerShape(16.dp)
     TextField(
         value = query,
         onValueChange = onQueryChange,
-        placeholder = { Text(stringResource(Res.string.search_hint)) },
+        placeholder = { Text(stringResource(Res.string.search_hint), maxLines = 1, overflow = TextOverflow.Ellipsis) },
         leadingIcon = { AppIcon(IconShape.Search, MaterialTheme.colorScheme.onSurfaceVariant, size = 22.dp) },
         trailingIcon = {
             if (query.isNotEmpty()) {
@@ -351,7 +387,7 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             }
         },
         singleLine = true,
-        shape = CircleShape,
+        shape = shape,
         colors =
         TextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surface,
@@ -359,45 +395,55 @@ private fun SearchField(query: String, onQueryChange: (String) -> Unit) {
             focusedIndicatorColor = Color.Transparent,
             unfocusedIndicatorColor = Color.Transparent,
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, shape),
     )
 }
 
 @Composable
-private fun ScanNotebookButton(onClick: () -> Unit) {
-    FilledTonalButton(
+private fun ScanButton(onClick: () -> Unit) {
+    OutlinedButton(
         onClick = onClick,
-        shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth().height(48.dp),
+        shape = RoundedCornerShape(16.dp),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.primary),
+        colors =
+        ButtonDefaults.outlinedButtonColors(
+            containerColor = MaterialTheme.colorScheme.surface,
+            contentColor = MaterialTheme.colorScheme.primary,
+        ),
+        contentPadding = PaddingValues(horizontal = 18.dp),
+        modifier = Modifier.height(56.dp),
     ) {
-        AppIcon(IconShape.Camera, MaterialTheme.colorScheme.primary, size = 22.dp)
-        Spacer(Modifier.width(8.dp))
-        Text(stringResource(Res.string.scan_notebook), style = MaterialTheme.typography.labelLarge)
+        Text(stringResource(Res.string.scan_short), style = MaterialTheme.typography.labelLarge)
     }
 }
 
 @Composable
-private fun FilterChips(selected: LayawayFilter, onSelect: (LayawayFilter) -> Unit) {
-    Row(
-        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        LayawayFilter.entries.forEach { filter ->
-            FilterChip(
-                selected = filter == selected,
-                onClick = { onSelect(filter) },
-                label = { Text(stringResource(filter.label())) },
-                shape = CircleShape,
-                colors =
-                FilterChipDefaults.filterChipColors(
-                    containerColor = MaterialTheme.colorScheme.surface,
-                    labelColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                    selectedContainerColor = ShoeTrackTheme.colors.hero,
-                    selectedLabelColor = ShoeTrackTheme.colors.onHero,
-                ),
-                border = null,
-            )
+private fun FilterTabs(selected: LayawayFilter, onSelect: (LayawayFilter) -> Unit) {
+    Column(Modifier.fillMaxWidth()) {
+        Row(horizontalArrangement = Arrangement.spacedBy(20.dp)) {
+            LayawayFilter.entries.forEach { filter ->
+                val isSelected = filter == selected
+                Column(
+                    modifier = Modifier.width(IntrinsicSize.Max).clickable { onSelect(filter) }.padding(top = 8.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = stringResource(filter.label()),
+                        style = MaterialTheme.typography.labelLarge,
+                        color = if (isSelected) MaterialTheme.colorScheme.onBackground else MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Box(
+                        Modifier
+                            .fillMaxWidth()
+                            .height(2.dp)
+                            .background(if (isSelected) MaterialTheme.colorScheme.primary else Color.Transparent),
+                    )
+                }
+            }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
     }
 }
 
@@ -411,12 +457,29 @@ private fun LayawayFilter.label(): StringResource = when (this) {
 @Composable
 private fun LayawayCard(layaway: LayawaySummary, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val colors = ShoeTrackTheme.colors
+    val scheme = MaterialTheme.colorScheme
     val isOverdue = layaway.state == LayawayState.Overdue
     val isPaid = layaway.state == LayawayState.Completed
+    val tint =
+        when (layaway.state) {
+            LayawayState.Active -> colors.activeTint
+            LayawayState.Overdue -> colors.overdueTint
+            LayawayState.Completed -> StateTint(scheme.surface, scheme.outlineVariant, colors.doneBadge, colors.onDoneBadge)
+            LayawayState.Cancelled -> StateTint(scheme.surface, scheme.outlineVariant, scheme.surfaceVariant, scheme.onSurfaceVariant)
+        }
+    val paidLabel = stringResource(Res.string.paid_so_far)
+    val paidText =
+        buildAnnotatedString {
+            append("$paidLabel ")
+            withStyle(SpanStyle(fontWeight = FontWeight.Bold, color = scheme.onSurface)) {
+                append((layaway.totalPrice - layaway.remainingBalance).format())
+            }
+        }
     Card(
         onClick = onClick,
         shape = MaterialTheme.shapes.large,
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        colors = CardDefaults.cardColors(containerColor = tint.container),
+        border = BorderStroke(1.dp, tint.border),
         modifier = modifier.fillMaxWidth(),
     ) {
         Row(
@@ -438,31 +501,34 @@ private fun LayawayCard(layaway: LayawaySummary, onClick: () -> Unit, modifier: 
                         Text(
                             text = layaway.productDescription,
                             style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = scheme.onSurfaceVariant,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
-                    when {
-                        isOverdue ->
-                            Badge(
-                                stringResource(Res.string.state_overdue),
-                                colors.overdueBadge,
-                                colors.onOverdueBadge,
-                            )
-                        isPaid -> Badge(stringResource(Res.string.badge_paid), colors.doneBadge, colors.onDoneBadge)
-                    }
+                    Badge(stringResource(layaway.state.label()), tint.badge, tint.onBadge)
                 }
-                Text(text = layaway.remainingBalance.format(), style = ShoeTrackTheme.money.medium)
-                val progressColor = progressColorFor(isOverdue, isPaid)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    PaymentProgress(layaway.paidFraction, progressColor, Modifier.weight(1f))
+                Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        text = layaway.paidFraction.formatAsPercent(),
+                        text = paidText,
                         style = MaterialTheme.typography.labelMedium,
-                        color = progressColor,
+                        color = scheme.onSurfaceVariant,
+                        modifier = Modifier.weight(1f),
+                        maxLines = 1,
+                    )
+                    Text(
+                        text = stringResource(Res.string.left_of, layaway.totalPrice.format()),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = scheme.onSurfaceVariant,
+                        maxLines = 1,
                     )
                 }
+                PaymentProgress(
+                    fraction = layaway.paidFraction,
+                    color = progressColorFor(isOverdue, isPaid),
+                    thickness = 6.dp,
+                    trackColor = scheme.surface,
+                )
             }
         }
     }
@@ -474,9 +540,15 @@ private fun CardPicture(layaway: LayawaySummary) {
         ShoePhoto(name = layaway.productPhotoPath, modifier = Modifier.fillMaxSize())
         return
     }
-    val colorway = colorwayFor(layaway.id)
-    Box(Modifier.fillMaxSize().background(colorway.backdrop), contentAlignment = Alignment.Center) {
-        SneakerIllustration(colorway, Modifier.fillMaxWidth(0.8f))
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surface.copy(alpha = 0.7f)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = stringResource(Res.string.photo_placeholder),
+            style = MaterialTheme.typography.labelSmall.copy(fontFamily = FontFamily.Monospace),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 

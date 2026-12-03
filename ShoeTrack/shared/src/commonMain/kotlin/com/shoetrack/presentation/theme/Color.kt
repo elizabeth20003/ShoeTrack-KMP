@@ -7,10 +7,10 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Color
 
 private val Ink = Color(0xFF101437)
-private val Royal = Color(0xFF3A4BFF)
+private val Royal = Color(0xFF2F35C9)
 private val RoyalSoft = Color(0xFF7B88FF)
-private val Sun = Color(0xFFFFC53D)
-private val Coral = Color(0xFFCF3A28)
+private val Sun = Color(0xFFFFC93C)
+private val Coral = Color(0xFFD92D20)
 private val CoralSoft = Color(0xFFFF7B6B)
 private val Mint = Color(0xFF0F9A64)
 private val MintSoft = Color(0xFF4FD6A0)
@@ -25,7 +25,7 @@ internal val LightColorScheme: ColorScheme =
         onSecondary = Ink,
         tertiary = Mint,
         onTertiary = Color.White,
-        background = Color(0xFFEDF0F6),
+        background = Color(0xFFF4F5F9),
         onBackground = Ink,
         surface = Color.White,
         onSurface = Ink,
@@ -67,6 +67,10 @@ internal val DarkColorScheme: ColorScheme =
 @Immutable
 data class Colorway(val backdrop: Color, val upper: Color, val panel: Color, val sole: Color)
 
+/** Colors of a layaway card for one state: tinted background, its border, and the state badge. */
+@Immutable
+data class StateTint(val container: Color, val border: Color, val badge: Color, val onBadge: Color)
+
 /** Colors the Material scheme has no slot for. */
 @Immutable
 data class ShoeTrackColors(
@@ -85,6 +89,8 @@ data class ShoeTrackColors(
     val overdueBadge: Color,
     val onOverdueBadge: Color,
     val live: Color,
+    val activeTint: StateTint,
+    val overdueTint: StateTint,
     val colorways: List<Colorway>,
 )
 
@@ -105,6 +111,8 @@ internal val LightShoeTrackColors =
         overdueBadge = Coral,
         onOverdueBadge = Color.White,
         live = Color(0xFF12A36B),
+        activeTint = StateTint(Color(0xFFEFFAF3), Color(0xFFCDEBD8), Color(0xFFDDF3E5), Color(0xFF1B7A43)),
+        overdueTint = StateTint(Color(0xFFFFF0EE), Color(0xFFF7CFCA), Color(0xFFFFDDD9), Color(0xFFB4232C)),
         colorways =
         listOf(
             Colorway(Color(0xFFDCE2FF), Color.White, Royal, Ink),
@@ -131,6 +139,8 @@ internal val DarkShoeTrackColors =
         overdueBadge = CoralSoft,
         onOverdueBadge = Ink,
         live = MintSoft,
+        activeTint = StateTint(Color(0xFF12261E), Color(0xFF1F4A38), Color(0xFF1F4A38), MintSoft),
+        overdueTint = StateTint(Color(0xFF2E1715), Color(0xFF5A2B26), Color(0xFF5A2B26), Color(0xFFFFB4A8)),
         colorways =
         listOf(
             Colorway(Color(0xFF232A66), Color.White, RoyalSoft, Color(0xFFC9CFFF)),

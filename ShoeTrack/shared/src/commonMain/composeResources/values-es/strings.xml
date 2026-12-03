@@ -37,7 +37,7 @@
     <string name="notification_channel_name">Apartados en mora</string>
     <string name="notification_overdue_title">Apartado en mora</string>
     <string name="notification_overdue_body">%1$s no ha abonado a %2$s. Saldo: %3$s</string>
-    <string name="search_hint">Buscar por cliente o zapatos</string>
+    <string name="search_hint">Buscar cliente o zapatos</string>
     <string name="no_results">Ningún apartado coincide con la búsqueda</string>
     <string name="clear">Borrar</string>
     <string name="payment_exceeds_balance">El abono no puede ser mayor que el saldo (%1$s)</string>
@@ -97,4 +97,35 @@
     <string name="pair_paired">¡Vinculado! Tus datos se están sincronizando.</string>
     <string name="pair_failed">No se pudo conectar. Revisa que esté en el mismo Wi-Fi y con ShoeTrack abierto.</string>
     <string name="pair_invalid">Ese no es un código de ShoeTrack.</string>
+    <string name="owed_open_count">%1$d apartados</string>
+    <string name="owed_overdue_count">%1$d en mora</string>
+    <string name="scan_short">Escanear</string>
+    <string name="paid_so_far">Abonado</string>
+    <string name="photo_placeholder">foto</string>
+    <string-array name="weekday_names">
+        <item>Lunes</item>
+        <item>Martes</item>
+        <item>Miércoles</item>
+        <item>Jueves</item>
+        <item>Viernes</item>
+        <item>Sábado</item>
+        <item>Domingo</item>
+    </string-array>
+    <string-array name="month_names_short">
+        <item>ene</item>
+        <item>feb</item>
+        <item>mar</item>
+        <item>abr</item>
+        <item>may</item>
+        <item>jun</item>
+        <item>jul</item>
+        <item>ago</item>
+        <item>sep</item>
+        <item>oct</item>
+        <item>nov</item>
+        <item>dic</item>
+    </string-array>
+    <string name="remind_whatsapp">Recordar por WhatsApp</string>
+    <string name="remind_message">Hola %1$s, te recordamos tu apartado de %2$s. Tu saldo pendiente es %3$s. ¡Te esperamos!</string>
+    <string name="remind_message_overdue">Hola %1$s, tu apartado de %2$s lleva un tiempo sin abonos. Tu saldo pendiente es %3$s. ¿Cuándo puedes pasar a abonar?</string>
 </resources>

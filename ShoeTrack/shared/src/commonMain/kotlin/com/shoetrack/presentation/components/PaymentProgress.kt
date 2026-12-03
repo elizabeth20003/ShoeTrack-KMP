@@ -23,7 +23,14 @@ private const val FILL_MILLIS = 700
 
 /** A rounded bar showing how much of the price is paid. Changing [fraction] animates the fill. */
 @Composable
-fun PaymentProgress(fraction: Float, color: Color, modifier: Modifier = Modifier, thickness: Dp = 8.dp, description: String? = null) {
+fun PaymentProgress(
+    fraction: Float,
+    color: Color,
+    modifier: Modifier = Modifier,
+    thickness: Dp = 8.dp,
+    description: String? = null,
+    trackColor: Color = ShoeTrackTheme.colors.progressTrack,
+) {
     val animated by animateFloatAsState(
         targetValue = fraction.coerceIn(0f, 1f),
         animationSpec = tween(FILL_MILLIS),
@@ -34,7 +41,7 @@ fun PaymentProgress(fraction: Float, color: Color, modifier: Modifier = Modifier
             .fillMaxWidth()
             .height(thickness)
             .clip(CircleShape)
-            .background(ShoeTrackTheme.colors.progressTrack)
+            .background(trackColor)
             .semantics { description?.let { contentDescription = it } },
     ) {
         Box(

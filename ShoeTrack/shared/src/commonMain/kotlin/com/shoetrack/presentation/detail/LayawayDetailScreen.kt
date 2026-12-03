@@ -22,6 +22,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHost
@@ -39,6 +40,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
@@ -57,6 +59,7 @@ import com.shoetrack.presentation.components.progressColorFor
 import com.shoetrack.presentation.format.format
 import com.shoetrack.presentation.format.formatAsDate
 import com.shoetrack.presentation.format.formatAsPercent
+import com.shoetrack.presentation.format.whatsAppLink
 import com.shoetrack.presentation.photo.ShoePhoto
 import com.shoetrack.presentation.theme.ShoeTrackTheme
 import org.jetbrains.compose.resources.getString
@@ -78,6 +81,9 @@ import shoetrack.shared.generated.resources.paid_percent
 import shoetrack.shared.generated.resources.payment_amount
 import shoetrack.shared.generated.resources.payment_exceeds_balance
 import shoetrack.shared.generated.resources.payments_title
+import shoetrack.shared.generated.resources.remind_message
+import shoetrack.shared.generated.resources.remind_message_overdue
+import shoetrack.shared.generated.resources.remind_whatsapp
 import shoetrack.shared.generated.resources.state_cancelled
 import shoetrack.shared.generated.resources.state_overdue
 import kotlin.time.Instant
@@ -164,6 +170,28 @@ internal fun LayawayDetailContent(
     }
 }
 
+/** Opens a WhatsApp chat with the customer and a ready-made reminder; hidden when the customer has no valid phone. */
+@Composable
+private fun RemindButton(detail: LayawayDetail) {
+    val layaway = detail.layaway
+    val message =
+        stringResource(
+            if (layaway.state == LayawayState.Overdue) Res.string.remind_message_overdue else Res.string.remind_message,
+            detail.customer.name.substringBefore(' '),
+            detail.product.description,
+            layaway.remainingBalance.format(),
+        )
+    val link = whatsAppLink(detail.customer.phone, message) ?: return
+    val uriHandler = LocalUriHandler.current
+    OutlinedButton(
+        onClick = { uriHandler.openUri(link) },
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().padding(top = 12.dp).height(56.dp),
+    ) {
+        Text(stringResource(Res.string.remind_whatsapp), style = MaterialTheme.typography.titleMedium)
+    }
+}
+
 @Composable
 private fun BoxScope.CenteredMessage(text: String) {
     Text(text = text, modifier = Modifier.align(Alignment.Center).padding(32.dp))
@@ -212,6 +240,7 @@ private fun DetailBody(detail: LayawayDetail, daysUntilDue: Int?, onBack: () -> 
                     ) {
                         Text(stringResource(Res.string.add_payment), style = MaterialTheme.typography.titleMedium)
                     }
+                    RemindButton(detail)
                 }
                 PaymentsSection(layaway.payments)
             }

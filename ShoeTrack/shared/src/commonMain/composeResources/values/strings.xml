@@ -97,4 +97,35 @@
     <string name="pair_paired">Linked! Your data is syncing.</string>
     <string name="pair_failed">Could not reach that device. Check that it is on the same Wi-Fi and has ShoeTrack open.</string>
     <string name="pair_invalid">That is not a ShoeTrack code.</string>
+    <string name="owed_open_count">%1$d layaways</string>
+    <string name="owed_overdue_count">%1$d overdue</string>
+    <string name="scan_short">Scan</string>
+    <string name="paid_so_far">Paid</string>
+    <string name="photo_placeholder">photo</string>
+    <string-array name="weekday_names">
+        <item>Monday</item>
+        <item>Tuesday</item>
+        <item>Wednesday</item>
+        <item>Thursday</item>
+        <item>Friday</item>
+        <item>Saturday</item>
+        <item>Sunday</item>
+    </string-array>
+    <string-array name="month_names_short">
+        <item>Jan</item>
+        <item>Feb</item>
+        <item>Mar</item>
+        <item>Apr</item>
+        <item>May</item>
+        <item>Jun</item>
+        <item>Jul</item>
+        <item>Aug</item>
+        <item>Sep</item>
+        <item>Oct</item>
+        <item>Nov</item>
+        <item>Dec</item>
+    </string-array>
+    <string name="remind_whatsapp">Remind on WhatsApp</string>
+    <string name="remind_message">Hi %1$s, a reminder about your layaway of %2$s. Your remaining balance is %3$s. We look forward to seeing you!</string>
+    <string name="remind_message_overdue">Hi %1$s, your layaway of %2$s has had no payments for a while. Your remaining balance is %3$s. When can you drop by to make a payment?</string>
 </resources>
