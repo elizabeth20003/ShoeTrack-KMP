@@ -12,9 +12,8 @@ A short walkthrough (about 80 seconds, English narration and music):
 
 **[Watch the demo on YouTube](https://youtu.be/cvCU_rfEB_4)**
 
-https://github.com/user-attachments/assets/e5ffd6a4-cb2b-4b24-9eab-5a031265f1c2
 
-
+https://github.com/user-attachments/assets/74c888cf-1d3e-4033-b81c-2c442ad5d149
 
 It shows the home screen, scanning a notebook page, creating a layaway, registering a payment, the WhatsApp reminder and pairing two devices. All names and numbers in it are made up.
 
