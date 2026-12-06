@@ -284,6 +284,7 @@ private fun SyncPill(status: SyncStatus, onClick: () -> Unit) {
         when {
             status.hasFailed -> stringResource(Res.string.sync_failed)
             status.isSyncing -> stringResource(Res.string.sync_in_progress)
+
             status.nearbyDevices == 0 -> stringResource(Res.string.pair_title)
             status.lastSyncAt == null -> stringResource(Res.string.sync_nearby, status.nearbyDevices)
             else -> stringResource(Res.string.sync_nearby_synced, status.nearbyDevices, status.lastSyncAt.formatAsTime())

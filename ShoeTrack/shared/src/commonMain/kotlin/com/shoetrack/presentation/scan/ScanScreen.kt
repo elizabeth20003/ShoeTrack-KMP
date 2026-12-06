@@ -136,7 +136,13 @@ internal fun ScanContent(
                 )
             }
             ScanResult(uiState)
-            AiKeyCard(hasKey = uiState.hasAiKey, onSave = onSaveKey, onRemove = onRemoveKey)
+            // The optional AI reader stays folded away so the scan screen is just the two photo buttons.
+            var showAiSettings by remember { mutableStateOf(false) }
+            if (showAiSettings || uiState.hasAiKey) {
+                AiKeyCard(hasKey = uiState.hasAiKey, onSave = onSaveKey, onRemove = onRemoveKey)
+            } else {
+                TextButton(onClick = { showAiSettings = true }) { Text(stringResource(Res.string.ai_title)) }
+            }
         }
     }
 }
