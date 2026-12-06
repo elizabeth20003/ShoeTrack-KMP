@@ -10,7 +10,7 @@ Built for the [KotlinConf 2027 Kotlin Multiplatform Contest](https://kotlinconf.
 
 A short walkthrough (about 80 seconds, English narration and music):
 
-PASTE_VIDEO_HERE
+https://youtu.be/cvCU_rfEB_4
 
 It shows the home screen, scanning a notebook page, creating a layaway, registering a payment, the WhatsApp reminder and pairing two devices. All names and numbers in it are made up.
 
